@@ -199,12 +199,66 @@ class Risk:
             return (P > TOL_COUNT) & (E-alpha*W <= TOL_COUNT)
         return M-alpha*Q <= TOL_COUNT
 
+    rule = 'point'   # 'point' (default): Validation point estimate; 'crc': conformal risk control (envelope)
+
+    def crc_loss(self, A, y, alpha):
+        """Per-item losses in [0, 1] whose mean is <= alpha exactly when the risk constraint holds in the
+        ratio-of-expectations sense: selective error a((1 - y) - alpha) + alpha, FPR (1 - y)(a - alpha) + alpha,
+        FNR y(1 - a - alpha) + alpha."""
+        y = np.asarray(y, float)
+        if self.name == 'selective_error':
+            return A*((1-y) - alpha) + alpha
+        if self.name == 'fpr':
+            return (1-y)*(A - alpha) + alpha
+        return y*(1 - A - alpha) + alpha
+
+    def select_crc(self, A, C, y, alpha, budget, max_states=20000):
+        """Robust-core conformal risk control (Hegazy, Jordan, Dieuleveut 2026, Algorithm 2), which stays valid when the
+        per-item loss is not monotone along the candidate order (ours is not: a mixture's per-item release
+        probabilities are not nested across candidates, and the linearized release-error loss falls for correct items
+        while it rises for wrong ones). Candidates within budget are ordered by a label-free preference (Validation
+        release rate; for FNR fewer releases are preferred) and scanned from most to least preferred; the first one that
+        every possible loss curve of the unseen item forces into the greedy certificate is returned, else the risk's
+        usual fallback. Losses are the risk constraint linearized per item and shifted into [0, 1] (crc_loss), with
+        target alpha."""
+        cost = C.mean(axis=1)
+        idx = np.flatnonzero(cost <= budget+TOL_USD)
+        if not len(idx):
+            return None, 'no_feasible_candidate'
+        rel = A[idx].mean(axis=1)
+        order = idx[np.lexsort((idx, rel if self.name != 'fnr' else -rel))]   # least to most preferred
+        L = self.crc_loss(A[order], y, alpha)
+        n = len(y); cap = (n + 1)*alpha + 1e-9
+        frontier = {(): np.zeros(n)}          # states keyed by the set of included positions; value = running max M
+        for k in range(len(order) - 1, -1, -1):
+            new, all_include = {}, True
+            seen = set()
+            for key, M in frontier.items():
+                M2 = np.maximum(M, L[k]); theta = cap - M2.sum()
+                if theta >= 0:
+                    sig = M2.round(12).tobytes()
+                    if sig not in seen:
+                        seen.add(sig); new[key + (k,)] = M2
+                if theta < 1:
+                    all_include = False
+                    sig = M.round(12).tobytes()
+                    if sig not in seen:
+                        seen.add(sig); new[key] = M
+            if all_include:
+                return int(order[k]), 'selected'
+            if len(new) > max_states:
+                return None, 'crc_frontier_too_large'
+            frontier = new
+        return None, 'no_feasible_candidate'
+
     def select(self, A, C, y, alpha, budget, simple=None):
         """(index or None, status) by the shared Validation rule (config 'selection')."""
         A, C = np.atleast_2d(A), np.atleast_2d(C)
         P, E, M, Q, W = self.counts(A, y)
         if not self.estimable_on(Q, W):
             return None, 'risk_not_estimable'
+        if Risk.rule == 'crc':
+            return self.select_crc(A, C, y, alpha, budget)
         cost = C.mean(axis=1)
         ok = self.feasible_counts(P, E, M, Q, W, alpha) & (cost <= budget+TOL_USD)
         if not ok.any():
@@ -661,6 +715,7 @@ def run_generator(ds, gen, rows, cfg, groups=None, quick=False):
     brier = {'raw': [], 'ours_prior': [], 'at_cal': {}}
     mode = cfg.get('confidence_input', 'mixed')
     raw_rows = rows
+    Risk.rule = cfg.get('selection_rule', 'point')
     extra = set(cfg.get('extra_baselines', []))
     sc_scores = None
     if 'Self-consistency' in extra and ds in ('gpqa', 'math500'):

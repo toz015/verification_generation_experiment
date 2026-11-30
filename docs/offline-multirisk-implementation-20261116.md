@@ -130,3 +130,19 @@ SSV-Frozen (`ssv_rules`, release error rate only: weak = cheapest verifier on Fi
 online thresholds learned on the Fit stream then frozen, alpha x beta grid, same budget mix). The bootstrap compares
 Ours with every baseline present in a cell; the report drops methods absent from a run. Every pre-existing method's
 cells match the 2026-11-16 runs exactly (44928 fields).
+
+## CRC operating-point selection (2026-11-29)
+
+Config `configs/offline_multirisk_20261130_crc_calibrated.json` (`"selection_rule": "crc"`), results
+`results/offline_multirisk_20261130_crc_calibrated`, report `reports/offline_multirisk_20261130_crc_calibrated/results.html`.
+Everything is as in 20261118 except the Validation rule, switched for every method: `Risk.select_crc` runs robust-core
+CRC (Hegazy, Jordan, Dieuleveut 2026, Algorithm 2) over the within-budget candidates ordered by Validation release rate
+(fewer releases preferred for FNR), on the per-item linearized constraint shifted into [0, 1] (`Risk.crc_loss`), target α.
+The monotone-envelope rule (their eq. 6) certifies nothing here: the release-error loss of a correct item falls as release
+grows, so the running max from the abstain end stays at α. Falling back to abstain-all costs exactly α under the shifted
+loss rather than 0, so the theorem's fallback condition holds only at the boundary.
+
+Validation has about 50 items per fold, so the rule is very conservative. Release error rate (270 conditions): Ours
+overruns 140 → 44, mean release 54.7% → 27.0%, zero-release conditions 9 → 152; significant wins vs Fixed-3 151:18 → 42:13.
+FPR (144): overruns 58 → 1, release 53.5% → 10.3%; vs Fixed-3 79:39 → 36:12. FNR: no overruns, but 82–96% of
+condition × fold selections are the release-eligible fallback for every method, so FNR comparisons are uninformative.

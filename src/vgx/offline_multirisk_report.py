@@ -575,6 +575,12 @@ EXTRA_DESC = {
 
 def variant_fill(cfg, res, out_dir):
     """Title and method note for the two Ours versions: adaptive candidates only, or with fixed-panel candidates."""
+    if cfg.get('selection_rule') == 'crc':
+        return {'{{TITLE}}': '离线多风险实验（CRC 挑工作点版）', '{{VARIANT}}': '（CRC 挑工作点版）',
+                '{{POOLNOTE}}': '<p><strong>这是 CRC 挑工作点版：</strong>候选池、规划、Bellman 规则和 LP 都和原版本一样，只换了验证部分挑工作点的规则，所有方法一起换。'
+                '原版本挑「验证集上点估计满足约束、放行率最高」的候选；这一版用 robust-core 共形风险控制（Hegazy, Jordan, Dieuleveut 2026, Algorithm 2）：'
+                '把风险约束逐题线性化成 [0, 1] 里的损失（放行错误率：放行题的 1 − y − α 再加 α），候选按验证放行率从激进到保守排，'
+                '挑第一个「无论新来的一题损失多大都被证书收进」的候选，否则退回该风险原来的兜底。它保证新题上的期望损失 ≤ α，代价是每折验证集只有几十题时很保守。</p>'}
     if not cfg['ours'].get('fixed_panels_in_pool'):
         return {'{{TITLE}}': '离线多风险实验（原版本）', '{{VARIANT}}': '（原版本）',
                 '{{POOLNOTE}}': '<p><strong>这是原版本：</strong>Ours 的候选池只有上面的自适应策略。另一版把「每题都问同一组 verifier」的固定 panel 策略也放进 Ours 的候选池，见加固定 panel 版报告。</p>'}

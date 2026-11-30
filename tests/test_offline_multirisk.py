@@ -359,3 +359,28 @@ def test_shrunk_isotonic_and_gamma():
     mass = np.outer(grid, p1)+np.outer(1-grid, p0)
     full, half = M.posterior_grid(grid, p1, p0, 1.0, mass), M.posterior_grid(grid, p1, p0, .5, mass)
     assert np.all(np.abs(half-grid[:, None]) <= np.abs(full-grid[:, None]) + 1e-12)
+
+
+def test_select_crc_robust_core():
+    rng = np.random.default_rng(0)
+    n = 100
+    y = (rng.random(n) < .7).astype(float)
+    s = y*.6 + rng.random(n)*.6
+    A = np.stack([(s >= t).astype(float) for t in np.linspace(1.3, 0, 40)])
+    C = np.zeros_like(A)
+    r = M.Risk('selective_error')
+    old = M.Risk.rule
+    try:
+        M.Risk.rule = 'crc'
+        j, st = r.select(A, C, y, .1, 1.0)
+        assert st == 'selected'
+        L = r.crc_loss(A[j], y, .1)
+        assert (L.sum() + 1)/(n + 1) <= .1 + 1e-12      # the returned candidate passes the CRC bound on its own
+        j2, st2 = r.select(A, C + 1, y, .1, .5)            # nothing within budget
+        assert j2 is None and st2 == 'no_feasible_candidate'
+        # the shifted loss is the linearized constraint: its mean is <= alpha iff e <= alpha * p
+        Lm = r.crc_loss(A, y, .1).mean(axis=1)
+        P, E = A.mean(axis=1), (A*(1-y)).mean(axis=1)
+        assert np.array_equal(Lm <= .1 + 1e-12, E <= .1*P + 1e-12)
+    finally:
+        M.Risk.rule = old
