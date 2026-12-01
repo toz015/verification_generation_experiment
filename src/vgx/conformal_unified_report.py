@@ -20,12 +20,13 @@ DS = (('gpqa', 'GPQA'), ('qkatas', 'QuantumKatas'), ('math500', 'MATH-500'))
 GEN = (('gptoss', 'gpt-oss-120b'), ('sonnet55', 'Claude Sonnet 5.5'), ('qwen3', 'Qwen3-235B'))
 BUD = ('two',)+tuple(f'{f:g}' for f in FRACS)
 BUD_LABEL = {'two': '两个最便宜', **{f'{f:g}': f'f={f:g}' for f in FRACS}}
-OURS = ('Ours-VOI', 'Ours-Bellman')
+OURS = ('Ours-VOI',)
+DROP = ('Ours-Bellman',)  # run, but left out of the report
 BASE = ('Fixed-1', 'Fixed-3', 'All-5', 'Weaver', 'U-cal', 'U-raw')
 METHODS = OURS+BASE
 COLORS = {'Ours-VOI': 's1', 'Ours-Bellman': 's2', 'Fixed-1': 's3', 'Fixed-3': 's4', 'All-5': 's5', 'Weaver': 's7',
           'U-cal': 's8', 'U-raw': 's9', 'SSV': 's6'}
-NAME = {'Ours-VOI': 'Ours-VOI', 'Ours-Bellman': 'Ours-Bellman', 'Fixed-1': 'Fixed-1', 'Fixed-3': 'Fixed-3', 'All-5': '全问 5 个',
+NAME = {'Ours-VOI': 'Ours', 'Ours-Bellman': 'Ours-Bellman', 'Fixed-1': 'Fixed-1', 'Fixed-3': 'Fixed-3', 'All-5': '全问 5 个',
         'Weaver': 'Weaver', 'U-cal': '只用 U（校准）', 'U-raw': '只用 U（原始）', 'SSV': 'SSV'}
 MAIN_ALPHA = {'gpqa': (0.05, 0.1), 'qkatas': (0.05, 0.1), 'math500': (0.02, 0.05)}
 
@@ -124,7 +125,7 @@ def row_budget(acc, risk, rule='conformal', gens=None, alphas=None, title_extra=
 
 def row_risk(acc, risk, budget):
     out = ''
-    ms = ('Ours-VOI', 'Ours-Bellman', 'Fixed-3', 'Weaver')
+    ms = ('Ours-VOI', 'Fixed-3', 'Weaver')
     for ds, dname in DS:
         al = alphas_for(ds, risk)
         if not any(k[0] == ds and k[2] == risk for k in acc):
@@ -149,7 +150,7 @@ def row_cost(acc, risk='fdr'):
     for ds, dname in DS:
         alpha = MAIN_ALPHA[ds][-1]
         series = []
-        for m in ('Ours-VOI', 'Ours-Bellman', 'Fixed-1', 'Fixed-3', 'All-5', 'Weaver'):
+        for m in ('Ours-VOI', 'Fixed-1', 'Fixed-3', 'All-5', 'Weaver'):
             pts = []
             for i, b in enumerate(BUD):
                 v = mean_over_gens(acc, ds, risk, alpha, b, m, 'conformal', 'cost_pool')
@@ -291,9 +292,10 @@ def ablation_section(abl_dirs, main_acc):
              'v3': '只用草稿的 3 个 verifier', 'cal25': '校准集只留 25%（约 GPQA 45 题）', 'cal50': '校准集只留 50%'}
     for d in abl_dirs:
         acc, _ = collect(d)
+        acc = {k: v for k, v in acc.items() if k[5] not in DROP}
         j = S.load_json(S.result_files(d)[0])
         name = j.get('ablation')
-        for m in ABLATIONS[name]['methods']:
+        for m in [m for m in ABLATIONS[name]['methods'] if m not in DROP]:
             cells = [f'{names.get(name, name)} · {NAME[m]}']
             for ds, dname in DS[:2]:
                 for a in (0.05, 0.1):
@@ -311,6 +313,7 @@ def ablation_section(abl_dirs, main_acc):
 
 def build(res_dir, out_html, abl_dirs=()):
     acc, facts = collect(res_dir)
+    acc = {k: v for k, v in acc.items() if k[5] not in DROP}
     j = S.load_json(S.result_files(res_dir)[0])
     reps = j['reps']
     head = subprocess.run(['git', 'rev-parse', '--short', 'HEAD'], capture_output=True, text=True).stdout.strip()
@@ -338,7 +341,7 @@ def build(res_dir, out_html, abl_dirs=()):
     ['预算', '6 档：f × c_ref', '1 档：两个最便宜 verifier 的成本', '6 档：两个最便宜，以及 f = 0.1、0.25、0.5、0.75、1'],
     ['挑工作点', '验证集点估计，没有保证', 'conformal p 值 + BH，有保证', '两种都跑：A 点估计，B conformal BH'],
     ['风险', '放行错误率、FPR、FNR', 'GPQA、QK 用 FDR；MATH 用 FPR', '主文 FDR；FPR 作为第二风险，MATH 的 FPR 放附录；不做 FNR'],
-    ['方法', 'Bellman + LP 和 8 个 baseline', '一步信息价值和 3 个 baseline', 'Ours-Bellman、Ours-VOI 和 7 个 baseline'],
+    ['方法', 'Bellman + LP 和 8 个 baseline', '一步信息价值（Ours）和 3 个 baseline', 'Ours 和 7 个 baseline'],
   ]), num_from=99)}
 </section>
 
@@ -357,8 +360,7 @@ def build(res_dir, out_html, abl_dirs=()):
     <li><b>B：conformal BH</b>。对每道测试题算 conformal p 值 = (1 + 校准集里分数不低于它的错题数) / (校准题数 + 1)，再做 Benjamini–Hochberg，保证测试集放行集合的 FDR ≤ α（Jin &amp; Candès 2023）。FPR 用同类的 p 值，只和校准集里的错题比，p ≤ α 就放行。只要校准集和测试集可交换，不管分数准不准，保证都成立。</li>
   </ul>
   {table(['方法', '问谁、问几个', '分数'], ''.join(tr(r, num_from=99) for r in [
-    ['Ours-Bellman', '之前的离线方法：在 60 种（最多 3 个 verifier 的）顺序里，用无标签的 LP 目标挑一个顺序；Bellman 规则逐个决定要不要继续问。放行门槛用拟合集预测的 conformal 门槛；每次调用的价格 μ 调到刚好满足预算', '问完后的后验（条件独立，5 个 bin）'],
-    ['Ours-VOI', '草稿的方法：5 个 verifier 从便宜到贵排，每一步看下一个 verifier 的信息价值是否值它的价钱；价值门槛 κ 调到刚好满足预算', '问完后的后验；似然表按前两个 verifier 的 bin 和 U 的三分位条件化，处理 verifier 之间的相关'],
+    ['Ours', '草稿的方法：5 个 verifier 从便宜到贵排，每一步看下一个 verifier 的信息价值是否值它的价钱；价值门槛 κ 调到刚好满足预算', '问完后的后验；似然表按前两个 verifier 的 bin 和 U 的三分位条件化，处理 verifier 之间的相关'],
     ['Fixed-1', '在拟合集上选后验 AUROC 最高的单个 verifier；预算不够时随机挑一部分题去问，没问的题用先验', '后验 / 先验'],
     ['Fixed-3', '同上，选 3 个一组', '后验 / 先验'],
     ['全问 5 个', '5 个都问；预算不够时随机挑一部分题', '后验 / 先验'],
@@ -378,7 +380,7 @@ def build(res_dir, out_html, abl_dirs=()):
   {row_budget(acc, 'fdr')}
   <h3 id="fig-risk">4.2 有没有超标：实际 FDR vs α</h3>
   <p>实线是 conformal 版，虚线（空心点）是点估计版，灰色虚线是 y = α。在线下面的点就是没超标。</p>
-  {legend(('Ours-VOI', 'Ours-Bellman', 'Fixed-3', 'Weaver'))}
+  {legend(('Ours-VOI', 'Fixed-3', 'Weaver'))}
   {row_risk(acc, 'fdr', '0.25')}
   {row_risk(acc, 'fdr', '1')}
   {overrun_table(acc, 'fdr')}
@@ -388,10 +390,8 @@ def build(res_dir, out_html, abl_dirs=()):
   <p>每格是主要 α（GPQA、QK 是 0.05 和 0.1，MATH 是 0.02 和 0.05）和全部预算的平均。</p>
   <h3 id="paired">4.4 配对比较（FDR，conformal 版）</h3>
   <p>同一次切分下，比较两个方法在测试集上的放行比例，取 {reps} 次重复的平均差和 95% 区间；区间不含 0 才算显著。一个条件是 数据集 · generator · α · 预算。</p>
-  <h3>Ours-VOI 对各方法</h3>
+  <h3>Ours 对各方法</h3>
   {paired_table(acc, 'fdr', 'Ours-VOI')}
-  <h3>Ours-Bellman 对各方法</h3>
-  {paired_table(acc, 'fdr', 'Ours-Bellman')}
   <h3 id="fig-cost">4.5 实际花费 / 预算</h3>
   <p>校准集和测试集合起来的平均花费除以预算。不超过 100% 是按构造保证的；明显低于 100% 说明方法在这个预算下用不完钱。</p>
   {row_cost(acc)}
@@ -406,11 +406,11 @@ def build(res_dir, out_html, abl_dirs=()):
   <p>FPR 的 conformal 规则要求校准集里的错题数 n₀ ≥ 1/α − 1 才可能放行任何题。MATH-500 每个 generator 只有 11 到 41 道错题，校准集里大约 4 到 16 道（见第 2 节的表），所以 MATH 的 FPR 在小 α 下基本放不出来，这是数据量的限制，不是方法的问题。</p>
   {lg}
   {row_budget(acc, 'fpr', alphas=(0.1, 0.2))}
-  <h3>Ours-VOI 对各方法（FPR）</h3>
+  <h3>Ours 对各方法（FPR）</h3>
   {paired_table(acc, 'fpr', 'Ours-VOI')}
   {overrun_table(acc, 'fpr')}
   <h3>5.3 SSV（只有点估计版）</h3>
-  <p>每格：SSV 的放行比例（实际风险）/ Ours-VOI 点估计版的放行比例，三个 generator 平均。</p>
+  <p>每格：SSV 的放行比例（实际风险）/ Ours 点估计版的放行比例，三个 generator 平均。</p>
   {ssv_table(acc)}
 </section>
 {ablation_section(abl_dirs, acc)}

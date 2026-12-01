@@ -54,12 +54,12 @@ code { font-family: var(--mono); font-size: 13px; }
 <main>
 <header style="display:grid;gap:8px">
   <h1>在线实验：逐题认证、只看放行题的标签</h1>
-  <p class="meta">GPQA、QuantumKatas、MATH-500；三个 generator；5 个 verifier；每个 generator 100 次重复，每次一条 2000 个任务的流。只用缓存。代码版本 <code>dc09c35</code>。离线结果见另一份报告。</p>
+  <p class="meta">GPQA、QuantumKatas、MATH-500；三个 generator；5 个 verifier；每个 generator 100 次重复，每次一条 2000 个任务的流。只用缓存。代码版本 <code>6ca43bd</code>。离线结果见另一份报告。</p>
   <nav><a href="#s1">1 做了什么</a><a href="#s2">2 结果</a><a href="#s3">3 附录</a></nav>
 </header>
 <section id="s1">
   <h2>1. 做了什么</h2>
-  <p>这是草稿的 Algorithm 2，放在统一实验的设置上（5 个 verifier、Ours-VOI 的打分和问法）。每次重复先在校准集 + 测试集上跑一遍离线版，得到起点：花钱强度 κ₁、分数的经验分位函数 F̂、起始门槛 t₁。然后任务一个一个来：</p>
+  <p>这是草稿的 Algorithm 2，放在统一实验的设置上（5 个 verifier、Ours 的打分和问法）。每次重复先在校准集 + 测试集上跑一遍离线版，得到起点：花钱强度 κ₁、分数的经验分位函数 F̂、起始门槛 t₁。然后任务一个一个来：</p>
   <ul>
     <li>按当前 κ 和当前门槛决定问哪些 verifier，得到分数 s；若 F̂(s) ≥ t 就放行。</li>
     <li>只有放行的题才看标签。放错了门槛升 γ(1 − α)，放对了降 γα（γ = 0.05）。</li>
