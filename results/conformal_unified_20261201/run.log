@@ -1,0 +1,52 @@
+gpqa gptoss done 947.1 s
+gpqa sonnet55 done 954.3 s
+gpqa qwen3 done 1194.3 s
+qkatas gptoss done 295.7 s
+qkatas sonnet55 done 303.3 s
+qkatas qwen3 done 317.4 s
+multiprocessing.pool.RemoteTraceback: 
+"""
+Traceback (most recent call last):
+  File "/Users/wanghd/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/multiprocessing/pool.py", line 125, in worker
+    result = (True, func(*args, **kwds))
+                    ^^^^^^^^^^^^^^^^^^^
+  File "/Users/wanghd/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/multiprocessing/pool.py", line 48, in mapstar
+    return list(map(*args))
+           ^^^^^^^^^^^^^^^^
+  File "/Users/wanghd/Documents/workplace/verification-generation-experiment/src/vgx/conformal_unified.py", line 633, in run_rep
+    sc['Ours-Bellman'] = BellmanScorer(P, model, rows, list(fit), np.random.default_rng(seed+11))
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/wanghd/Documents/workplace/verification-generation-experiment/src/vgx/conformal_unified.py", line 504, in __init__
+    self.parts = [(R.Model(rows, [fv[j] for k_ in range(5) if k_ != i for j in fl[k_]], [fv[j] for j in fl[i]], {}, False), fl[i])
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/wanghd/Documents/workplace/verification-generation-experiment/src/vgx/gpqa/fpr_routing.py", line 48, in __init__
+    self.fitted = crossfit.fit_fold([rows[i] for i in fit], B.VERIFIERS, {'probability_bins': LEVELS, 'laplace': 1.0})
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/wanghd/Documents/workplace/verification-generation-experiment/src/vgx/quantum_katas/crossfit.py", line 72, in fit_fold
+    table = fit_verifier_likelihood([r['outcome'] for r in usable], [r['signals'][v]['score'] for r in usable],
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/wanghd/Documents/workplace/verification-generation-experiment/src/vgx/gpqa/score.py", line 136, in fit_verifier_likelihood
+    raise ValueError("calibration data must contain both correct and incorrect answers")
+ValueError: calibration data must contain both correct and incorrect answers
+"""
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/Users/wanghd/Documents/workplace/verification-generation-experiment/src/vgx/conformal_unified.py", line 686, in <module>
+    print(ds, gen, 'done', round(time.time()-t0, 1), 's', flush=True)
+^^
+  File "/Users/wanghd/Documents/workplace/verification-generation-experiment/src/vgx/conformal_unified.py", line 682, in main
+    res = p.map(run_rep, args, chunksize=1)
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/wanghd/Documents/workplace/verification-generation-experiment/src/vgx/conformal_unified.py", line 665, in run
+    'secs': time.perf_counter()-t0, 'rows': out, 'info': info}
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/wanghd/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/multiprocessing/pool.py", line 367, in map
+    return self._map_async(func, iterable, mapstar, chunksize).get()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/wanghd/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/multiprocessing/pool.py", line 774, in get
+    raise self._value
+ValueError: calibration data must contain both correct and incorrect answers
