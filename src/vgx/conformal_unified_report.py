@@ -21,13 +21,13 @@ GEN = (('gptoss', 'gpt-oss-120b'), ('sonnet55', 'Claude Sonnet 5.5'), ('qwen3', 
 BUD = ('two',)+tuple(f'{f:g}' for f in FRACS)
 BUD_LABEL = {'two': '两个最便宜', **{f'{f:g}': f'f={f:g}' for f in FRACS}}
 OURS = ('Ours-VOI',)
-DROP = ('Ours-Bellman',)  # run, but left out of the report
-BASE = ('Fixed-1', 'Fixed-3', 'All-5', 'Weaver', 'U-cal', 'U-raw')
+DROP = ('Ours-Bellman', 'Fixed-1', 'Fixed-3', 'U-cal', 'U-raw')  # run, but left out of the report
+BASE = ('All-5', 'Weaver', 'AT')
 METHODS = OURS+BASE
 COLORS = {'Ours-VOI': 's1', 'Ours-Bellman': 's2', 'Fixed-1': 's3', 'Fixed-3': 's4', 'All-5': 's5', 'Weaver': 's7',
-          'U-cal': 's8', 'U-raw': 's9', 'SSV': 's6'}
+          'U-cal': 's8', 'U-raw': 's9', 'SSV': 's6', 'AT': 's3'}
 NAME = {'Ours-VOI': 'Ours', 'Ours-Bellman': 'Ours-Bellman', 'Fixed-1': 'Fixed-1', 'Fixed-3': 'Fixed-3', 'All-5': '全问 5 个',
-        'Weaver': 'Weaver', 'U-cal': '只用 U（校准）', 'U-raw': '只用 U（原始）', 'SSV': 'SSV'}
+        'Weaver': 'Weaver', 'U-cal': '只用 U（校准）', 'U-raw': '只用 U（原始）', 'SSV': 'SSV', 'AT': 'AT'}
 MAIN_ALPHA = {'gpqa': (0.05, 0.1), 'qkatas': (0.05, 0.1), 'math500': (0.02, 0.05)}
 
 
@@ -125,7 +125,7 @@ def row_budget(acc, risk, rule='conformal', gens=None, alphas=None, title_extra=
 
 def row_risk(acc, risk, budget):
     out = ''
-    ms = ('Ours-VOI', 'Fixed-3', 'Weaver')
+    ms = ('Ours-VOI', 'All-5', 'Weaver', 'AT')
     for ds, dname in DS:
         al = alphas_for(ds, risk)
         if not any(k[0] == ds and k[2] == risk for k in acc):
@@ -150,7 +150,7 @@ def row_cost(acc, risk='fdr'):
     for ds, dname in DS:
         alpha = MAIN_ALPHA[ds][-1]
         series = []
-        for m in ('Ours-VOI', 'Fixed-1', 'Fixed-3', 'All-5', 'Weaver'):
+        for m in ('Ours-VOI', 'All-5', 'Weaver'):
             pts = []
             for i, b in enumerate(BUD):
                 v = mean_over_gens(acc, ds, risk, alpha, b, m, 'conformal', 'cost_pool')
@@ -263,7 +263,7 @@ def headline(acc):
     lines = []
     for ours in OURS:
         for grp, buds in (('低预算（两便宜、f ≤ 0.25）', ('two', '0.1', '0.25')), ('高预算（f ≥ 0.5）', ('0.5', '0.75', '1'))):
-            for b in ('Fixed-3', 'Weaver'):
+            for b in ('All-5', 'Weaver', 'AT'):
                 w = l_ = n = 0
                 for ds, _ in DS:
                     for g, _ in GEN:
@@ -311,8 +311,10 @@ def ablation_section(abl_dirs, main_acc):
 
 # ----------------------------------------------------------------------------- page
 
-def build(res_dir, out_html, abl_dirs=()):
+def build(res_dir, out_html, abl_dirs=(), extra_dirs=()):
     acc, facts = collect(res_dir)
+    for d in extra_dirs:          # further methods on the same splits (e.g. AT)
+        acc.update(collect(d)[0])
     acc = {k: v for k, v in acc.items() if k[5] not in DROP}
     j = S.load_json(S.result_files(res_dir)[0])
     reps = j['reps']
@@ -341,7 +343,7 @@ def build(res_dir, out_html, abl_dirs=()):
     ['预算', '6 档：f × c_ref', '1 档：两个最便宜 verifier 的成本', '6 档：两个最便宜，以及 f = 0.1、0.25、0.5、0.75、1'],
     ['挑工作点', '验证集点估计，没有保证', 'conformal p 值 + BH，有保证', '两种都跑：A 点估计，B conformal BH'],
     ['风险', '放行错误率、FPR、FNR', 'GPQA、QK 用 FDR；MATH 用 FPR', '主文 FDR；FPR 作为第二风险，MATH 的 FPR 放附录；不做 FNR'],
-    ['方法', 'Bellman + LP 和 8 个 baseline', '一步信息价值（Ours）和 3 个 baseline', 'Ours 和 7 个 baseline'],
+    ['方法', 'Bellman + LP 和 8 个 baseline', '一步信息价值（Ours）和 3 个 baseline', 'Ours 和 3 个 baseline（全问 5 个、Weaver、AT），附录有 SSV'],
   ]), num_from=99)}
 </section>
 
@@ -361,11 +363,9 @@ def build(res_dir, out_html, abl_dirs=()):
   </ul>
   {table(['方法', '问谁、问几个', '分数'], ''.join(tr(r, num_from=99) for r in [
     ['Ours', '草稿的方法：5 个 verifier 从便宜到贵排，每一步看下一个 verifier 的信息价值是否值它的价钱；价值门槛 κ 调到刚好满足预算', '问完后的后验；似然表按前两个 verifier 的 bin 和 U 的三分位条件化，处理 verifier 之间的相关'],
-    ['Fixed-1', '在拟合集上选后验 AUROC 最高的单个 verifier；预算不够时随机挑一部分题去问，没问的题用先验', '后验 / 先验'],
-    ['Fixed-3', '同上，选 3 个一组', '后验 / 先验'],
     ['全问 5 个', '5 个都问；预算不够时随机挑一部分题', '后验 / 先验'],
     ['Weaver', '5 个都问（随机挑一部分题），EM 标签模型，不用标签', 'Weaver 后验 / 先验'],
-    ['只用 U（校准 / 原始）', '不问 verifier', '校准后的 U / 原始 U（对应之前的 Cal-threshold 和 AT 一类方法）'],
+    ['AT', 'selective auditing 的阈值更新（Gibbs 等）：不问 verifier，只看 generator 自报的置信度 C，花费为 0。A 版照原方法：在拟合集上按论文的更新式学阈值 τ（40 个配置 × 20 个种子），冻结后在校准集上挑放行最多且风险点估计 ≤ α 的 τ；C ≥ τ 放行', 'C（B 版直接对 C 做 conformal）'],
     ['SSV', '先问最便宜的，分数在两个门槛之间再问最强的；只有 A 版，因为它没有连续分数', '—'],
   ]), num_from=99)}
 </section>
@@ -380,7 +380,7 @@ def build(res_dir, out_html, abl_dirs=()):
   {row_budget(acc, 'fdr')}
   <h3 id="fig-risk">4.2 有没有超标：实际 FDR vs α</h3>
   <p>实线是 conformal 版，虚线（空心点）是点估计版，灰色虚线是 y = α。在线下面的点就是没超标。</p>
-  {legend(('Ours-VOI', 'Fixed-3', 'Weaver'))}
+  {legend(('Ours-VOI', 'All-5', 'Weaver', 'AT'))}
   {row_risk(acc, 'fdr', '0.25')}
   {row_risk(acc, 'fdr', '1')}
   {overrun_table(acc, 'fdr')}
@@ -416,7 +416,7 @@ def build(res_dir, out_html, abl_dirs=()):
 {ablation_section(abl_dirs, acc)}
 <section id="s7">
   <h2>复现</h2>
-  <p>只用缓存。<code>python -m vgx.conformal_unified run {html.escape(str(res_dir))} --reps {reps}</code>，然后 <code>python -m vgx.conformal_unified_report {html.escape(str(res_dir))} {html.escape(str(out_html))}</code>。代码：<code>src/vgx/conformal_unified.py</code>（实验）、<code>conformal_unified_summary.py</code>（汇总）、<code>conformal_unified_report.py</code>（本页）。</p>
+  <p>只用缓存。<code>python -m vgx.conformal_unified run {html.escape(str(res_dir))} --reps {reps}</code>；AT：<code>python -m vgx.conformal_unified_at run {' '.join(html.escape(str(d)) for d in extra_dirs) or 'AT_DIR'}</code>；然后 <code>python -m vgx.conformal_unified_report {html.escape(str(res_dir))} {html.escape(str(out_html))} --extra AT_DIR --ablations …</code>。代码：<code>src/vgx/conformal_unified.py</code>（实验）、<code>conformal_unified_at.py</code>（AT）、<code>conformal_unified_summary.py</code>（汇总）、<code>conformal_unified_report.py</code>（本页）。Fixed-1、Fixed-3、只用 U 和 Ours-Bellman 也在结果文件里，只是不放进本页。</p>
 </section>
 </main>'''
     Path(out_html).parent.mkdir(parents=True, exist_ok=True)
@@ -429,8 +429,9 @@ def main(argv=None):
     ap.add_argument('res')
     ap.add_argument('out')
     ap.add_argument('--ablations', nargs='*', default=[])
+    ap.add_argument('--extra', nargs='*', default=[], help='result dirs of further methods on the same splits (AT)')
     a = ap.parse_args(argv)
-    build(a.res, a.out, a.ablations)
+    build(a.res, a.out, a.ablations, a.extra)
 
 
 if __name__ == '__main__':

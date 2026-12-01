@@ -614,6 +614,19 @@ def ssv_point(rows, fit, cal, test, P, budget, risk, alpha):
 SCORERS = ('Ours-Bellman', 'Ours-VOI', 'Fixed-1', 'Fixed-3', 'All-5', 'Weaver', 'U-cal', 'U-raw')
 
 
+def split_rep(ds, gen, rep, raw_rows, groups):
+    """The replication's split. A Fit set with fewer than two wrong (or right) valid outputs cannot fit the isotonic
+    prior map (rare on MATH): the split is redrawn with a derived seed, and the number of redraws returned."""
+    seed = SEED0+1000*DATASETS.index(ds)+100_000*GENS.index(gen)+rep
+    resplits = 0
+    while True:
+        fit, cal, test = split(raw_rows, groups, np.random.default_rng(seed+10_000_000*resplits))
+        yfit = [int(raw_rows[i]['outcome']) for i in fit if raw_rows[i]['valid']]
+        if min(sum(yfit), len(yfit)-sum(yfit)) >= 2 or resplits >= 20:
+            return fit, cal, test, resplits
+        resplits += 1
+
+
 def run_rep(args):
     ds, gen, rep, raw_rows, groups, methods = args[:6]
     abl = args[6] if len(args) > 6 else {}
@@ -621,16 +634,7 @@ def run_rep(args):
     V = tuple(abl.get('verifiers', ALL5)); B.VERIFIERS = list(V)
     FORCE_LAM = abl.get('voi_lam')
     seed = SEED0+1000*DATASETS.index(ds)+100_000*GENS.index(gen)+rep
-    resplits = 0
-    while True:
-        # a Fit set with fewer than two wrong (or right) valid outputs cannot fit the isotonic prior map (rare on MATH);
-        # redraw the split with a derived seed and record it
-        rng = np.random.default_rng(seed+10_000_000*resplits)
-        fit, cal, test = split(raw_rows, groups, rng)
-        yfit = [int(raw_rows[i]['outcome']) for i in fit if raw_rows[i]['valid']]
-        if min(sum(yfit), len(yfit)-sum(yfit)) >= 2 or resplits >= 20:
-            break
-        resplits += 1
+    fit, cal, test, resplits = split_rep(ds, gen, rep, raw_rows, groups)
     if abl.get('cal_keep'):
         keep = np.random.default_rng(seed+77).permutation(len(cal))[:max(1, int(round(abl['cal_keep']*len(cal))))]
         cal = np.sort(cal[keep])
