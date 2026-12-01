@@ -162,7 +162,7 @@ pres.addSection({ title: '概览' });
   const overP = [...MAIN, 'SSV'].reduce((a, m) => a + O[m].point[0], 0), nP = [...MAIN, 'SSV'].reduce((a, m) => a + O[m].point[1], 0);
   const s = slide('结论：保证不超标；低预算下 Ours 放行最多', '概览',
     '条件 = 数据集 · generator · α · 预算。显著 = 同一次切分下两方法放行率之差在 200 次重复上的 95% 区间不含 0。');
-  bigFacts(s, [[`${overC} / ${nC}`, `conformal 版平均 FDR 超过 α 的条件数（超出两个标准误以上）。同样的分数用点估计挑工作点是 ${overP} / ${nP}。`]], M, 1.4, 6.2, 1.62);
+  bigFacts(s, [[`${pct(1 - overC / nC)} 未超标`, `conformal 版 ${nC} 个条件的平均 FDR 都没有超过 α（超出两个标准误以上才算超标）。同样的分数用点估计挑工作点，有 ${overP} / ${nP} 个条件超标。`]], M, 1.4, 6.2, 1.62);
   text(s, 'Ours 显著放行更多 : 对照显著更多（条件数）', { x: M, y: 3.25, w: 6.2, h: 0.35, fontSize: 13, bold: true, color: C.text2 });
   table(s, [[TH('对照'), TH('低预算', { align: 'right' }), TH('高预算', { align: 'right' })],
     ...[['All-5', '全问 5 个'], ['Weaver', 'Weaver'], ['AT', 'AT']].map(([b, n]) => [TD(n, { bold: true }), TN(cnt(F[b].all.low)), TN(cnt(F[b].all.high))])],
