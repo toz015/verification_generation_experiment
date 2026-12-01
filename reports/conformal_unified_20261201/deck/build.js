@@ -157,31 +157,33 @@ pres.addSection({ title: '概览' });
   ], { placeholder: 'body' });
 }
 {
-  const F = D.cmp.fdr, O = D.over.fdr;
+  const O = D.over.fdr;
   const overC = MAIN.reduce((a, m) => a + O[m].conformal[0], 0), nC = MAIN.reduce((a, m) => a + O[m].conformal[1], 0);
   const overP = [...MAIN, 'SSV'].reduce((a, m) => a + O[m].point[0], 0), nP = [...MAIN, 'SSV'].reduce((a, m) => a + O[m].point[1], 0);
-  const s = slide('结论：保证不超标；低预算下 Ours 放行最多', '概览',
-    '条件 = 数据集 · generator · α · 预算。显著 = 同一次切分下两方法放行率之差在 200 次重复上的 95% 区间不含 0。');
-  bigFacts(s, [[`${pct(1 - overC / nC)} 未超标`, `conformal 版 ${nC} 个条件的平均 FDR 都没有超过 α（超出两个标准误以上才算超标）。同样的分数用点估计挑工作点，有 ${overP} / ${nP} 个条件超标。`]], M, 1.4, 6.2, 1.62);
-  text(s, 'Ours 显著放行更多 : 对照显著更多（条件数）', { x: M, y: 3.25, w: 6.2, h: 0.35, fontSize: 13, bold: true, color: C.text2 });
-  table(s, [[TH('对照'), TH('低预算', { align: 'right' }), TH('高预算', { align: 'right' })],
-    ...[['All-5', '全问 5 个'], ['Weaver', 'Weaver'], ['AT', 'AT']].map(([b, n]) => [TD(n, { bold: true }), TN(cnt(F[b].all.low)), TN(cnt(F[b].all.high))])],
-    { x: M, y: 3.65, w: 6.2, colW: [2.2, 2.0, 2.0], fontSize: 16, rowH: 0.55 });
-  text(s, '低预算 = 两便宜、f ≤ 0.25；高预算 = f ≥ 0.5。每格共 144 个条件。', { x: M, y: 6.0, w: 6.2, h: 0.5, fontSize: 12, color: C.text2 });
-  const x0 = M + 6.6, w = W - M - x0;
-  card(s, x0, 1.4, w, 5.26);
-  text(s, [
-    { text: '另外三点', options: { bold: true, color: C.accent1, breakLine: true } },
-    { text: ' ', options: { breakLine: true, fontSize: 6 } },
-    { text: 'SSV 只有点估计版。', options: { bold: true } },
-    { text: `Ours 用有保证的版本对它：低预算 ${cnt(F['SSV-conf'].all.low)}，高预算 ${cnt(F['SSV-conf'].all.high)}。`, options: { breakLine: true } },
-    { text: ' ', options: { breakLine: true, fontSize: 6 } },
-    { text: '固定问最强的 1 个（Fixed-1）在高预算下更好：', options: { bold: true } },
-    { text: `Ours 对 Fixed-1 高预算 ${cnt(F['Fixed-1'].all.high)}。原因是 Ours 按价钱从便宜往贵问，最强的 Gemini Flash 排在后面，走到它要先付前面弱 verifier 的钱；没有一个 verifier 明显最强时 Ours 占优。见「和固定组合比」一节。`, options: { breakLine: true } },
-    { text: ' ', options: { breakLine: true, fontSize: 6 } },
-    { text: '保证的代价：', options: { bold: true } },
-    { text: `同一个 Ours 分数，点估计 → conformal，GPQA 放行率 ${pct(D.gcost['Ours-VOI'].gpqa.point)} → ${pct(D.gcost['Ours-VOI'].gpqa.conformal)}，MATH-500 ${pct(D.gcost['Ours-VOI'].math500.point)} → ${pct(D.gcost['Ours-VOI'].math500.conformal)}。` },
-  ], { x: x0 + 0.3, y: 1.6, w: w - 0.6, h: 4.9, fontSize: 14 });
+  const avg = (m, b) => mean(PANELS.map((p) => val(cell(p.ds, p.g, 'fdr', MAINA[p.ds], b, m, 'conformal'), 0)));
+  const P = (m, b) => pct(avg(m, b));
+  const s = slide(`结论：conformal 认证 ${pct(1 - overC / nC)} 未超标`, '概览',
+    `放行率是 3 个数据集 × 3 个 generator 的平均，α = 0.1（MATH-500 0.05），全部用 conformal 版。超标 = 平均 FDR 比 α 高出两个标准误以上。`);
+  card(s, M, 1.35, W - 2 * M, 1.25, 'E3EEFA');
+  text(s, `${pct(1 - overC / nC)} 未超标`, { x: M + 0.3, y: 1.45, w: 3.6, h: 1.05, fontSize: 36, bold: true, color: C.accent1, valign: 'middle' });
+  text(s, `每个方法都换成 conformal BH 后，${nC} 个条件的平均 FDR 全部 ≤ α；同样的分数用点估计挑工作点，${overP} / ${nP} 个条件超标。汇报和部署都应该用 conformal 挑工作点。`,
+    { x: M + 4.0, y: 1.45, w: W - 2 * M - 4.3, h: 1.05, fontSize: 15, valign: 'middle' });
+  const G = D.gcost['Ours-VOI'];
+  const items = [
+    ['保证的代价不大', `同一个分数从点估计换成 conformal，放行率少 6 到 11 个百分点（GPQA ${pct(G.gpqa.point)} → ${pct(G.gpqa.conformal)}，MATH-500 ${pct(G.math500.point)} → ${pct(G.math500.conformal)}）。`],
+    ['问 verifier 是值得的', `只看 generator 自报置信度（AT）放行 ${P('AT', '1')}；花问满 5 个 verifier 一半的钱，Ours 放行 ${P('Ours-VOI', '0.5')}。`],
+    ['钱紧时按需问，比每题都问更划算', `预算只够问满 5 个的四分之一时，Ours 放行 ${P('Ours-VOI', '0.25')}，全问 5 个 ${P('All-5', '0.25')}，Weaver ${P('Weaver', '0.25')}。`],
+    ['钱够时，自适应不再占优', `预算够每题问满 5 个时，全问 5 个 ${P('All-5', '1')}，Ours ${P('Ours-VOI', '1')}。有一个明显最强的 verifier 时，直接每题问它更好。`],
+    ['花钱的收益很快饱和', `Ours 的放行率从问满一半的 ${P('Ours-VOI', '0.5')} 到问满的 ${P('Ours-VOI', '1')}，几乎不再涨；多花的一半钱换不来多少放行。`],
+    ['校准数据比方法更关键', '校准集缩到 25%，Ours 放行率降三到四成；换方法带来的差距只有几个百分点。多标一些校准题最划算。'],
+  ];
+  const cw = (W - 2 * M - 0.3) / 2, ch = 1.22;
+  items.forEach(([h, d], i) => {
+    const x = M + (i % 2) * (cw + 0.3), y = 2.8 + Math.floor(i / 2) * (ch + 0.12);
+    card(s, x, y, cw, ch);
+    text(s, h, { x: x + 0.25, y: y + 0.12, w: cw - 0.5, h: 0.36, fontSize: 15, bold: true, color: C.text1 });
+    text(s, d, { x: x + 0.25, y: y + 0.5, w: cw - 0.5, h: ch - 0.58, fontSize: 12.5, color: C.text2 });
+  });
 }
 
 // ================================================================ setup
