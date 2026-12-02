@@ -51,6 +51,21 @@ for risk in ('fdr', 'fpr'):
     c['SSV-conf'] = {'all': counts('Ours-VOI', 'conformal', 'SSV', 'point', risk), **{ds: counts('Ours-VOI', 'conformal', 'SSV', 'point', risk, ds) for ds, _ in R.DS}}
     cmp[risk] = c
 
+bud = {}
+for risk in ('fdr', 'fpr'):
+    bud[risk] = {}
+    for bname in ('All-5', 'Weaver', 'AT', 'Fixed-1', 'SSV'):
+        ro, rb = ('conformal', 'point') if bname == 'SSV' else ('conformal', 'conformal')
+        bud[risk][bname] = {}
+        for b in R.BUD:
+            w = l_ = n = 0
+            for ds, _ in R.DS:
+                for g, _ in R.GEN:
+                    r = R.mean_diff(acc, ds, g, 'Ours-VOI', bname, (b,), ro, rb, risk)
+                    if r:
+                        w += r[1]; l_ += r[2]; n += r[3]
+            bud[risk][bname][b] = [w, l_, n]
+
 over = {}
 for risk in ('fdr', 'fpr'):
     over[risk] = {}
@@ -113,7 +128,7 @@ for d in ('indep', 'raw_prior', 'v3', 'cal25', 'cal50'):
     abl.append(row)
 
 out = {'reps': reps, 'alphas': {'fdr': list(R.ALPHAS['fdr']), 'fdr_math': list(R.ALPHAS_MATH_FDR), 'fpr': list(R.ALPHAS['fpr'])},
-       'budgets': list(R.BUD), 'ds': [list(x) for x in R.DS], 'gen': [list(x) for x in R.GEN], 'cells': cells, 'cmp': cmp,
+       'budgets': list(R.BUD), 'ds': [list(x) for x in R.DS], 'gen': [list(x) for x in R.GEN], 'cells': cells, 'cmp': cmp, 'bud': bud,
        'over': over, 'gcost': gcost, 'fixed': fixed, 'verifiers': verifiers, 'facts': fx, 'abl': abl}
 Path(__file__).with_name('data.json').write_text(json.dumps(out))
 print('cells', len(cells))
