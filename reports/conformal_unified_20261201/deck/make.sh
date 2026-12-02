@@ -5,6 +5,7 @@ SK="/Users/wanghd/Library/Application Support/Claude/local-agent-mode-sessions/s
 OUTN="统一离线实验_结果图.pptx"
 PPTX_SKILL="$SK" NODE_PATH=$T/node_modules node build.js $PWD/base.pptx
 $T/venv/bin/python post.py base.pptx "$OUTN"
+$T/venv/bin/python notes.py "$OUTN"
 rm -f base.pptx
 $T/venv/bin/python "$SK/scripts/office/validate.py" "$OUTN"
 rm -rf render && mkdir render
