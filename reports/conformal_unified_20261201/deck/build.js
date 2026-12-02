@@ -292,29 +292,6 @@ releaseVsBudget('fdr', (ds) => LOWA[ds], 'FDR · α = 0.05（MATH 0.02）：放�
 releaseVsAlpha('fdr', '0.25', 'FDR · B = 0.25 × c_ref：α 和放行率', '横轴是目标 α。行末是 3 个 generator、全部 α 平均。', 'FDR 结果', MAIN);
 releaseVsAlpha('fdr', '1', 'FDR · B = 1 × c_ref：α 和放行率', '同上，预算是问满 5 个的花费。', 'FDR 结果', MAIN);
 
-// ---- guarantee
-pres.addSection({ title: '保证' });
-riskVsAlpha('fdr', '0.25', 'conformal', '实际 FDR 和目标 α：conformal 版（B = 0.25 × c_ref）', '纵轴是测试集实际 FDR 的 200 次平均，灰色虚线是目标 α；在线下方就是没超标。', '保证', MAIN);
-riskVsAlpha('fdr', '0.25', 'point', '实际 FDR 和目标 α：点估计版（同一个分数，B = 0.25 × c_ref）', '同一批分数用点估计挑工作点。线在虚线上方就是超标。', '保证', [...MAIN, 'SSV']);
-{
-  const s = slide('超标统计：conformal 版没有一个条件超标', '保证',
-    '「均值超标」= 200 次重复的平均实际 FDR 比 α 高出两个标准误以上。「单次超标比例」= 单次运行里实际 FDR > α 的比例；保证的是期望，所以有保证的方法单次也会超。');
-  const O = D.over.fdr;
-  const rows = [[TH('方法'), TH('点估计：均值超标', { align: 'right' }), TH('点估计：单次超标', { align: 'right' }), TH('conformal：均值超标', { align: 'right' }), TH('conformal：单次超标', { align: 'right' })]];
-  ['Ours-VOI', 'All-5', 'Weaver', 'AT', 'SSV'].forEach((m) => {
-    const o = O[m];
-    rows.push([TD(MN[m], { bold: true, color: m === 'Ours-VOI' ? C.accent1 : C.text1 }),
-      TN(o.point ? `${o.point[0]} / ${o.point[1]}` : '—'), TN(o.point ? pct(o.point[2]) : '—'),
-      TN(o.conformal ? `${o.conformal[0]} / ${o.conformal[1]}` : '—'), TN(o.conformal ? pct(o.conformal[2]) : '—')]);
-  });
-  table(s, rows, { y: 1.45, colW: [2.533, 2.4, 2.4, 2.4, 2.4], fontSize: 15, rowH: 0.5 });
-  const G = D.gcost;
-  const rows2 = [[TH('保证的代价：点估计 → conformal 的放行率'), ...DS.map(([, dn]) => TH(dn, { align: 'right' }))]];
-  MAIN.forEach((m) => rows2.push([TD(MN[m], { bold: true, color: m === 'Ours-VOI' ? C.accent1 : C.text1 }), ...DS.map(([ds]) => TN(`${pct(G[m][ds].point, 1)} → ${pct(G[m][ds].conformal, 1)}`))]));
-  table(s, rows2, { y: 4.55, colW: [4.133, 2.6, 2.6, 2.8], fontSize: 13, rowH: 0.4 });
-  text(s, '每格是主要 α（GPQA、QK 0.05 和 0.1；MATH 0.02 和 0.05）和全部预算的平均。', { x: M, y: 6.6, w: W - 2 * M, h: 0.3, fontSize: 11, color: C.text2 });
-}
-
 // ---- comparisons
 pres.addSection({ title: '比较' });
 {
@@ -398,6 +375,28 @@ pres.addSection({ title: '和固定组合比' });
 
 // ================================================================ appendix
 pres.addSection({ title: '附录' });
+// ---- guarantee
+riskVsAlpha('fdr', '0.25', 'conformal', '附录 · 实际 FDR 和目标 α：conformal 版（B = 0.25 × c_ref）', '纵轴是测试集实际 FDR 的 200 次平均，灰色虚线是目标 α；在线下方就是没超标。', '附录', MAIN);
+riskVsAlpha('fdr', '0.25', 'point', '附录 · 实际 FDR 和目标 α：点估计版（同一个分数，B = 0.25 × c_ref）', '同一批分数用点估计挑工作点。线在虚线上方就是超标。', '附录', [...MAIN, 'SSV']);
+{
+  const s = slide('附录 · 超标统计：conformal 版没有一个条件超标', '附录',
+    '「均值超标」= 200 次重复的平均实际 FDR 比 α 高出两个标准误以上。「单次超标比例」= 单次运行里实际 FDR > α 的比例；保证的是期望，所以有保证的方法单次也会超。');
+  const O = D.over.fdr;
+  const rows = [[TH('方法'), TH('点估计：均值超标', { align: 'right' }), TH('点估计：单次超标', { align: 'right' }), TH('conformal：均值超标', { align: 'right' }), TH('conformal：单次超标', { align: 'right' })]];
+  ['Ours-VOI', 'All-5', 'Weaver', 'AT', 'SSV'].forEach((m) => {
+    const o = O[m];
+    rows.push([TD(MN[m], { bold: true, color: m === 'Ours-VOI' ? C.accent1 : C.text1 }),
+      TN(o.point ? `${o.point[0]} / ${o.point[1]}` : '—'), TN(o.point ? pct(o.point[2]) : '—'),
+      TN(o.conformal ? `${o.conformal[0]} / ${o.conformal[1]}` : '—'), TN(o.conformal ? pct(o.conformal[2]) : '—')]);
+  });
+  table(s, rows, { y: 1.45, colW: [2.533, 2.4, 2.4, 2.4, 2.4], fontSize: 15, rowH: 0.5 });
+  const G = D.gcost;
+  const rows2 = [[TH('保证的代价：点估计 → conformal 的放行率'), ...DS.map(([, dn]) => TH(dn, { align: 'right' }))]];
+  MAIN.forEach((m) => rows2.push([TD(MN[m], { bold: true, color: m === 'Ours-VOI' ? C.accent1 : C.text1 }), ...DS.map(([ds]) => TN(`${pct(G[m][ds].point, 1)} → ${pct(G[m][ds].conformal, 1)}`))]));
+  table(s, rows2, { y: 4.55, colW: [4.133, 2.6, 2.6, 2.8], fontSize: 13, rowH: 0.4 });
+  text(s, '每格是主要 α（GPQA、QK 0.05 和 0.1；MATH 0.02 和 0.05）和全部预算的平均。', { x: M, y: 6.6, w: W - 2 * M, h: 0.3, fontSize: 11, color: C.text2 });
+}
+
 releaseVsBudget('fpr', () => 0.1, '附录 · FPR · α = 0.1：放行率和预算', 'FPR 的 conformal 规则要求校准集错题数 ≥ 1/α − 1；MATH-500 错题太少，基本放不出来。', '附录', MAIN);
 {
   const F = D.cmp.fpr, O = D.over.fpr;
